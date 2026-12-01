@@ -873,13 +873,21 @@ impl<'src> Term<'src> {
     }
 
     async fn to_eval(&mut self) -> eval::Term<'src> {
-	let value = self.target();
-	let id = value.id.clone();
+        let mut value = self.target();
+        let id = value.id.clone();
 
-	match &value.term {
-	    TermEnum::Type => eval::Term::typ(id),
-	    _ => todo!()
-	}
+        match &mut value.term {
+            TermEnum::Type => eval::Term::typ(id),
+            TermEnum::Constant { name, typ } => {
+                eval::Term::constant(id, name, Box::pin(typ.to_eval()).await)
+            }
+            TermEnum::Apply { function, argument, typ, argument_style } => todo!(),
+            TermEnum::Variable { name, typ, fresh, scope } => todo!(),
+            TermEnum::Unknown { typ, inferred } => todo!(),
+            TermEnum::Let { value, binding } => todo!(),
+            TermEnum::Pi { binding, typ } => todo!(),
+            TermEnum::Lambda { binding, typ } => todo!(),
+        }
     }
 }
 
@@ -901,8 +909,8 @@ enum TermEnum<'src> {
         name: Option<&'src str>,
         typ: Term<'src>,
 
-        // TODO: Should `fresh` and `scope` be replaced with a slotmap index? That way, we can
-        // lookup any extra data in a slotmap.
+        // TODO: Should `fresh` and `scope` be replaced with a slotmap index?
+        // That way, we can lookup any extra data in a slotmap.
         fresh: Option<Term<'src>>,
         scope: VariableScope,
     },
