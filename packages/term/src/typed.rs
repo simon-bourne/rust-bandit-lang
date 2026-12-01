@@ -872,22 +872,35 @@ impl<'src> Term<'src> {
         }
     }
 
-    async fn to_eval(&mut self) -> eval::Term<'src> {
+    async fn to_eval(&mut self) -> Result<eval::Term<'src>> {
+        self.await_unknown().await?;
         let mut value = self.target();
         let id = value.id.clone();
 
-        match &mut value.term {
+        Ok(match &mut value.term {
             TermEnum::Type => eval::Term::typ(id),
             TermEnum::Constant { name, typ } => {
-                eval::Term::constant(id, name, Box::pin(typ.to_eval()).await)
+                eval::Term::constant(id, name, Box::pin(typ.to_eval()).await?)
             }
-            TermEnum::Apply { function, argument, typ, argument_style } => todo!(),
-            TermEnum::Variable { name, typ, fresh, scope } => todo!(),
-            TermEnum::Unknown { typ, inferred } => todo!(),
+            TermEnum::Apply {
+                function,
+                argument,
+                typ,
+                argument_style,
+            } => todo!(),
+            TermEnum::Variable {
+                name,
+                typ,
+                fresh,
+                scope,
+            } => todo!(),
+            TermEnum::Unknown { typ, inferred } => {
+                unreachable!("Unknown should have been resolved")
+            }
             TermEnum::Let { value, binding } => todo!(),
             TermEnum::Pi { binding, typ } => todo!(),
             TermEnum::Lambda { binding, typ } => todo!(),
-        }
+        })
     }
 }
 
