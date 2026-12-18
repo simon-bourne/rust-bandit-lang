@@ -63,13 +63,18 @@ impl<'src> Term<'src> {
         Self::new(id, TermEnum::Constant { name, typ })
     }
 
-    pub fn let_binding(id: TermId, value: Self, in_term: Self) -> Self {
+    pub fn let_binding(
+        id: TermId,
+        variable: typed::Term<'src>,
+        value: Self,
+        in_term: Self,
+    ) -> Self {
         Self::new(
             id,
             TermEnum::Let {
                 value,
                 binding: VariableBinding {
-                    variable: (),
+                    variable,
                     in_term,
                     discriminator: (),
                 },
@@ -77,12 +82,18 @@ impl<'src> Term<'src> {
         )
     }
 
-    pub fn pi(id: TermId, in_term: Self, typ: Self, discriminator: ArgumentStyle) -> Self {
+    pub fn pi(
+        id: TermId,
+        variable: typed::Term<'src>,
+        in_term: Self,
+        typ: Self,
+        discriminator: ArgumentStyle,
+    ) -> Self {
         Self::new(
             id,
             TermEnum::Pi {
                 binding: VariableBinding {
-                    variable: (),
+                    variable,
                     in_term,
                     discriminator,
                 },
@@ -91,12 +102,18 @@ impl<'src> Term<'src> {
         )
     }
 
-    pub fn lambda(id: TermId, in_term: Self, typ: Self, discriminator: ArgumentStyle) -> Self {
+    pub fn lambda(
+        id: TermId,
+        variable: typed::Term<'src>,
+        in_term: Self,
+        typ: Self,
+        discriminator: ArgumentStyle,
+    ) -> Self {
         Self::new(
             id,
             TermEnum::Lambda {
                 binding: VariableBinding {
-                    variable: (),
+                    variable,
                     in_term,
                     discriminator,
                 },
@@ -105,9 +122,6 @@ impl<'src> Term<'src> {
         )
     }
 
-    /// Convert to a [`typed::Term.`]
-    ///
-    /// There must be no bound variables in the term
     pub fn to_typed(&self, ctx: &Context<'src>) -> Result<typed::Term<'src>> {
         let id = self.id.clone();
 
@@ -130,20 +144,42 @@ impl<'src> Term<'src> {
                 name,
                 typ,
                 de_bruijn_index,
-            } => unreachable!("Bound variables cannot be converted"),
+            } => {
+                // Bound variables aren't evaluated away if they're in a type.
+                todo!("Look up variable in a stack using it's De Bruijn index")
+            }
             TermEnum::FreeVariable(term) => Ok(term.clone()),
             TermEnum::Constant { name, typ } => {
                 typed::Term::constant(ctx, id, name, typ.to_typed(ctx)?)
             }
-            TermEnum::Let { value, binding } => todo!(),
-            TermEnum::Pi { binding, typ } => todo!(),
-            TermEnum::Lambda { binding, typ } => todo!(),
+            TermEnum::Let { value, binding } => {
+                typed::Term::let_binding(ctx, id, value.to_typed(ctx)?, binding.to_typed(ctx)?)
+            }
+            TermEnum::Pi { binding, typ } => typed::Term::pi(ctx, id, binding.to_typed(ctx)?),
+            TermEnum::Lambda { binding, typ } => {
+                Ok(typed::Term::lambda(id, binding.to_typed(ctx)?))
+            }
         }
     }
 }
 
+impl<'src, Disciminator: Clone> VariableBinding<Term<'src>, Disciminator> {
+    fn to_typed(
+        &self,
+        ctx: &Context<'src>,
+    ) -> Result<VariableBinding<typed::Term<'src>, Disciminator>> {
+        // TODO: Push the variable onto a stack, then pop it off after in_term
+        // has been converted
+        Ok(VariableBinding {
+            variable: self.variable.clone(),
+            in_term: self.in_term.to_typed(ctx)?,
+            discriminator: self.discriminator.clone(),
+        })
+    }
+}
+
 impl<'src> Variable for Term<'src> {
-    type Declaration = ();
+    type Declaration = typed::Term<'src>;
 }
 
 enum TermEnum<'src> {
