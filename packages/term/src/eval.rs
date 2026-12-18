@@ -121,11 +121,13 @@ impl<'src, Disciminator: Clone> VariableBinding<Term<'src>, Disciminator> {
         &self,
         ctx: &Context<'src>,
     ) -> Result<VariableBinding<typed::Term<'src>, Disciminator>> {
-        // TODO: Push the variable onto a stack, then pop it off after in_term
-        // has been converted
+        todo!("push `self.variable.clone()` onto the stack");
+        let in_term = self.in_term.to_typed(ctx)?;
+        todo!("pop stack");
+
         Ok(VariableBinding {
             variable: self.variable.clone(),
-            in_term: self.in_term.to_typed(ctx)?,
+            in_term,
             discriminator: self.discriminator.clone(),
         })
     }
