@@ -900,17 +900,21 @@ impl<'src> Term<'src> {
                 fresh,
                 scope,
             } => {
-		// TODO: We need to replace fresh and scope with a slotmap index
-		let free_variable = todo!();
+                // TODO: We need to replace fresh and scope with a slotmap index
+                let free_variable = todo!();
 
-		if free_variable {
-		    eval::Term::free_variable(id, self.clone())
-		}
-		else {
-		    let de_bruijn_index = todo!();
-		    eval::Term::bound_variable(id, *name, Box::pin(typ.to_eval()).await?, de_bruijn_index)
-		}
-	    },
+                if free_variable {
+                    eval::Term::free_variable(id, self.clone())
+                } else {
+                    let de_bruijn_index = todo!();
+                    eval::Term::bound_variable(
+                        id,
+                        *name,
+                        Box::pin(typ.to_eval()).await?,
+                        de_bruijn_index,
+                    )
+                }
+            }
             TermEnum::Unknown { typ, inferred } => {
                 unreachable!("Unknown should have been resolved")
             }
