@@ -118,7 +118,14 @@ impl<'src> Term<'src> {
                 argument,
                 typ,
                 argument_style,
-            } => todo!(),
+            } => Ok(typed::Term::apply(
+                ctx,
+                id,
+                function.to_typed(ctx)?,
+                argument.to_typed(ctx)?,
+                typ.to_typed(ctx)?,
+                *argument_style,
+            )),
             TermEnum::BoundVariable {
                 name,
                 typ,
