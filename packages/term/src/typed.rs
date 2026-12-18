@@ -918,9 +918,21 @@ impl<'src> Term<'src> {
             TermEnum::Unknown { typ, inferred } => {
                 unreachable!("Unknown should have been resolved")
             }
-            TermEnum::Let { value, binding } => todo!(),
-            TermEnum::Pi { binding, typ } => todo!(),
-            TermEnum::Lambda { binding, typ } => todo!(),
+            TermEnum::Let { value, binding } => eval::Term::let_binding(
+                id,
+                Box::pin(value.to_eval()).await?,
+                Box::pin(binding.to_eval()).await?,
+            ),
+            TermEnum::Pi { binding, typ } => eval::Term::pi(
+                id,
+                Box::pin(binding.to_eval()).await?,
+                Box::pin(typ.to_eval()).await?,
+            ),
+            TermEnum::Lambda { binding, typ } => eval::Term::lambda(
+                id,
+                Box::pin(binding.to_eval()).await?,
+                Box::pin(typ.to_eval()).await?,
+            ),
         })
     }
 }
@@ -1098,5 +1110,13 @@ impl<'src, Discriminator: Clone + Eq + PartialEq> VariableBinding<Term<'src>, Di
     fn for_each(&mut self, f: &mut impl FnMut(&mut Term<'src>) -> Result<()>) -> Result<()> {
         self.variable.for_each(f)?;
         self.in_term.for_each(f)
+    }
+
+    async fn to_eval(&mut self) -> Result<VariableBinding<eval::Term<'src>, Discriminator>> {
+        Ok(VariableBinding {
+            variable: self.variable.clone(),
+            in_term: self.in_term.to_eval().await?,
+            discriminator: self.discriminator.clone(),
+        })
     }
 }

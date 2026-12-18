@@ -63,63 +63,16 @@ impl<'src> Term<'src> {
         Self::new(id, TermEnum::Constant { name, typ })
     }
 
-    pub fn let_binding(
-        id: TermId,
-        variable: typed::Term<'src>,
-        value: Self,
-        in_term: Self,
-    ) -> Self {
-        Self::new(
-            id,
-            TermEnum::Let {
-                value,
-                binding: VariableBinding {
-                    variable,
-                    in_term,
-                    discriminator: (),
-                },
-            },
-        )
+    pub fn let_binding(id: TermId, value: Self, binding: VariableBinding<Self, ()>) -> Self {
+        Self::new(id, TermEnum::Let { value, binding })
     }
 
-    pub fn pi(
-        id: TermId,
-        variable: typed::Term<'src>,
-        in_term: Self,
-        typ: Self,
-        discriminator: ArgumentStyle,
-    ) -> Self {
-        Self::new(
-            id,
-            TermEnum::Pi {
-                binding: VariableBinding {
-                    variable,
-                    in_term,
-                    discriminator,
-                },
-                typ,
-            },
-        )
+    pub fn pi(id: TermId, binding: VariableBinding<Self, ArgumentStyle>, typ: Self) -> Self {
+        Self::new(id, TermEnum::Pi { binding, typ })
     }
 
-    pub fn lambda(
-        id: TermId,
-        variable: typed::Term<'src>,
-        in_term: Self,
-        typ: Self,
-        discriminator: ArgumentStyle,
-    ) -> Self {
-        Self::new(
-            id,
-            TermEnum::Lambda {
-                binding: VariableBinding {
-                    variable,
-                    in_term,
-                    discriminator,
-                },
-                typ,
-            },
-        )
+    pub fn lambda(id: TermId, binding: VariableBinding<Self, ArgumentStyle>, typ: Self) -> Self {
+        Self::new(id, TermEnum::Lambda { binding, typ })
     }
 
     pub fn to_typed(&self, ctx: &Context<'src>) -> Result<typed::Term<'src>> {
